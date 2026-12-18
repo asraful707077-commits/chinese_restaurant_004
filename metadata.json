@@ -1,0 +1,6 @@
+{
+  "name": "Qīnglín House",
+  "description": "Contemporary Cantonese and Huaiyang dining house with dynamic time-based theming, online ordering, table reservations, customer accounts, and restaurant management dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
