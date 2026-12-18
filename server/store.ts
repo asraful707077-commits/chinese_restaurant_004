@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import type {
@@ -111,7 +112,11 @@ export interface StoreSchema {
   cmsVersions: CmsVersionSnapshot[];
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const IS_VERCEL = Boolean(process.env.VERCEL || process.env.VERCEL_ENV);
+const SEED_STORE_PATH = path.resolve(process.cwd(), 'data', 'store.json');
+const DATA_DIR = IS_VERCEL
+  ? path.join(os.tmpdir(), 'qinglin-data')
+  : path.resolve(process.cwd(), 'data');
 const STORE_PATH = path.resolve(DATA_DIR, 'store.json');
 
 export function toPublicUser(u: StoredUser): PublicUser {
@@ -945,14 +950,17 @@ let cachedStore: StoreSchema | null = null;
 export function loadStore(): StoreSchema {
   if (cachedStore) return cachedStore;
   try {
-    if (!fs.existsSync(DATA_DIR)) {
-      fs.mkdirSync(DATA_DIR, { recursive: true });
-    }
-    if (fs.existsSync(STORE_PATH)) {
-      const raw = fs.readFileSync(STORE_PATH, 'utf8');
+    const sourcePath = fs.existsSync(STORE_PATH)
+      ? STORE_PATH
+      : IS_VERCEL && fs.existsSync(SEED_STORE_PATH)
+        ? SEED_STORE_PATH
+        : null;
+    if (sourcePath) {
+      const raw = fs.readFileSync(sourcePath, 'utf8');
       const parsed = JSON.parse(raw) as Partial<StoreSchema>;
       if (parsed && Array.isArray(parsed.menu) && parsed.settings) {
         cachedStore = hydrateStore(parsed);
+        if (sourcePath !== STORE_PATH) saveStore(cachedStore);
         return cachedStore;
       }
     }
